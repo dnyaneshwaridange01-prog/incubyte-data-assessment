@@ -1,0 +1,26 @@
+-- Check duplicate member IDs
+SELECT MEMBER_ID, COUNT(*)
+FROM STG_MEMBER
+GROUP BY MEMBER_ID
+HAVING COUNT(*) > 1;
+
+-- Check missing member IDs
+SELECT *
+FROM STG_MEMBER
+WHERE MEMBER_ID IS NULL;
+
+-- Check missing member names
+SELECT *
+FROM STG_MEMBER
+WHERE MEMBER_NAME IS NULL;
+
+-- Check missing country codes
+SELECT *
+FROM STG_MEMBER
+WHERE COUNTRY_CODE IS NULL;
+
+-- Check invalid dates
+SELECT *
+FROM STG_MEMBER
+WHERE DOB IS NULL
+   OR ENROLLMENT_DATE IS NULL;
