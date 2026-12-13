@@ -1,0 +1,69 @@
+
+-- Step 4: Load data from Raw Landing Table into Staging Table
+
+INSERT INTO STG_MEMBER
+(
+    MEMBER_ID,
+    MEMBER_NAME,
+    DOB,
+    ENROLLMENT_DATE,
+    FLIGHT_DATE,
+    TIER_CODE,
+    INDIVIDUAL_OR_CORPORATE,
+    COUNTRY_CODE,
+    AGE,
+    STALE_MEMBER,
+    SOURCE_FILE,
+    LOAD_TIMESTAMP
+)
+
+SELECT
+    TRIM(MEMBER_ID),
+    TRIM(MEMBER_NAME),
+
+    TRY_TO_DATE(
+        LPAD(TRIM(DOB_RAW), 8, '0'),
+        'MMDDYYYY'
+    ) AS DOB,
+
+    TRY_TO_DATE(
+        ENROLLMENT_DATE_RAW,
+        'YYYYMMDD'
+    ) AS ENROLLMENT_DATE,
+
+    TRY_TO_DATE(
+        LAST_FLIGHT_DATE_RAW,
+        'YYYYMMDD'
+    ) AS FLIGHT_DATE,
+
+    TIER_CODE,
+    INDIVIDUAL_OR_CORPORATE,
+    UPPER(TRIM(COUNTRY)) AS COUNTRY_CODE,
+
+    -- Calculate Age
+    CASE
+        WHEN TRY_TO_DATE(LPAD(TRIM(DOB_RAW), 8, '0'), 'MMDDYYYY') IS NOT NULL
+        THEN DATEDIFF(
+            YEAR,
+            TRY_TO_DATE(LPAD(TRIM(DOB_RAW), 8, '0'), 'MMDDYYYY'),
+            CURRENT_DATE()
+        )
+        ELSE NULL
+    END AS AGE,
+
+    -- Identify Stale Members
+    CASE
+        WHEN TRY_TO_DATE(LAST_FLIGHT_DATE_RAW, 'YYYYMMDD') IS NOT NULL
+         AND DATEDIFF(
+             DAY,
+             TRY_TO_DATE(LAST_FLIGHT_DATE_RAW, 'YYYYMMDD'),
+             CURRENT_DATE()
+         ) > 90
+        THEN TRUE
+        ELSE FALSE
+    END AS STALE_MEMBER,
+
+    SOURCE_FILE,
+    CURRENT_TIMESTAMP()
+
+FROM RAW_MEMBER_LANDING;
